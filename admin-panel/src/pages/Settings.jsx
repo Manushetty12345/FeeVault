@@ -1,154 +1,206 @@
-import { useState } from 'react';
-import { mockSettings } from '../data/mockData';
+import { useEffect, useState } from 'react';
+import { Settings as SettingsIcon, CreditCard, Coins, ShieldCheck, BellRing, ShieldAlert, Save, Lock, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { PageHeader, Field, Modal, useToast } from '../components/ui/Kit';
+import { adminApi } from '../api/adminApi';
 
-export default function Settings() {
-  const [settings, setSettings] = useState(mockSettings);
-  const [saved, setSaved] = useState(false);
-
-  const save = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
-
-  const toggle = (key) => setSettings(s => ({ ...s, [key]: !s[key] }));
-
+function Toggle({ on, onChange, disabled }) {
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '28px' }}>
-        <div>
-          <h1 style={{ fontSize: '28px', fontWeight: 900, letterSpacing: '-1px', marginBottom: '4px' }}>System Settings</h1>
-          <p style={{ color: '#85a2ad', fontSize: '14px' }}>Platform-wide configuration · Commission, GST, SLA, and security controls</p>
-        </div>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          {saved && (
-            <span style={{ color: '#34d399', fontWeight: 800, fontSize: '13px' }}>✓ Saved successfully</span>
-          )}
-          <button className="btn-primary" onClick={save}>💾 Save Changes</button>
-        </div>
+    <button
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+      aria-pressed={on}
+      style={{
+        width: 46, height: 26, borderRadius: 14, border: '1px solid var(--border)', padding: 2,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        background: on ? 'linear-gradient(135deg, #10b981, #059669)' : 'rgba(255,255,255,0.08)',
+        transition: 'background 0.2s', display: 'flex', justifyContent: on ? 'flex-end' : 'flex-start',
+        opacity: disabled ? 0.55 : 1,
+      }}
+    >
+      <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#fff' }} />
+    </button>
+  );
+}
+
+function Row({ title, desc, children }) {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+      <div>
+        <div style={{ fontWeight: 700, fontSize: 13.5 }}>{title}</div>
+        {desc && <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{desc}</div>}
       </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
-        {/* Financial Settings */}
-        <div className="panel">
-          <div className="panel-head"><h2>💰 Financial Parameters</h2></div>
-          <div style={{ padding: '24px' }}>
-            <div className="form-group">
-              <label className="form-label">Platform Commission %</label>
-              <input className="form-input" type="number" step="0.1" min="0" max="5"
-                value={settings.commission_pct}
-                onChange={e => setSettings(s => ({ ...s, commission_pct: parseFloat(e.target.value) }))}
-              />
-              <div style={{ fontSize: '11px', color: '#85a2ad', marginTop: '5px' }}>Current: {settings.commission_pct}% of disbursed amount</div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">GST Rate %</label>
-              <input className="form-input" type="number" step="0.5" min="0" max="28"
-                value={settings.gst_pct}
-                onChange={e => setSettings(s => ({ ...s, gst_pct: parseFloat(e.target.value) }))}
-              />
-              <div style={{ fontSize: '11px', color: '#85a2ad', marginTop: '5px' }}>Applied on platform commission</div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Escrow Interest Rate % p.a.</label>
-              <input className="form-input" type="number" step="0.01" min="0"
-                value={settings.interest_rate}
-                onChange={e => setSettings(s => ({ ...s, interest_rate: parseFloat(e.target.value) }))}
-              />
-              <div style={{ fontSize: '11px', color: '#85a2ad', marginTop: '5px' }}>Compounded daily, distributed to parent vaults</div>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Min Deposit (₹ in paise)</label>
-              <input className="form-input" type="number"
-                value={settings.min_deposit}
-                onChange={e => setSettings(s => ({ ...s, min_deposit: parseInt(e.target.value) }))}
-              />
-              <div style={{ fontSize: '11px', color: '#85a2ad', marginTop: '5px' }}>₹{(settings.min_deposit / 100).toLocaleString('en-IN')} minimum per transaction</div>
-            </div>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Max Deposit (₹ in paise)</label>
-              <input className="form-input" type="number"
-                value={settings.max_deposit}
-                onChange={e => setSettings(s => ({ ...s, max_deposit: parseInt(e.target.value) }))}
-              />
-              <div style={{ fontSize: '11px', color: '#85a2ad', marginTop: '5px' }}>₹{(settings.max_deposit / 100).toLocaleString('en-IN')} maximum per transaction</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Operations Settings */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="panel">
-            <div className="panel-head"><h2>⏱️ SLA & Operations</h2></div>
-            <div style={{ padding: '24px' }}>
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label">Exception Resolution SLA (hours)</label>
-                <input className="form-input" type="number" min="12" max="168"
-                  value={settings.sla_hours}
-                  onChange={e => setSettings(s => ({ ...s, sla_hours: parseInt(e.target.value) }))}
-                />
-                <div style={{ fontSize: '11px', color: '#85a2ad', marginTop: '5px' }}>Current: {settings.sla_hours}h from exception creation time</div>
-              </div>
-            </div>
-          </div>
-
-          <div className="panel">
-            <div className="panel-head"><h2>🔐 Security Controls</h2></div>
-            <div style={{ padding: '20px' }}>
-              {[
-                { key: 'auto_recon', label: 'Auto Daily Reconciliation', sub: 'Runs at 2:00 AM IST every day' },
-                { key: 'two_fa', label: '2FA for Admin Logins', sub: 'TOTP authentication (Google Authenticator)' },
-              ].map(item => (
-                <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', borderBottom: '1px solid rgba(16,185,129,0.07)' }}>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '13px', marginBottom: '2px' }}>{item.label}</div>
-                    <div style={{ fontSize: '11px', color: '#85a2ad' }}>{item.sub}</div>
-                  </div>
-                  <div
-                    onClick={() => toggle(item.key)}
-                    style={{
-                      width: '46px', height: '26px', borderRadius: '13px', cursor: 'pointer',
-                      background: settings[item.key] ? 'linear-gradient(135deg, #10b981, #059669)' : 'rgba(67,91,100,0.4)',
-                      position: 'relative', transition: 'background 0.3s',
-                      boxShadow: settings[item.key] ? '0 0 12px rgba(16,185,129,0.4)' : 'none',
-                    }}
-                  >
-                    <div style={{
-                      position: 'absolute', top: '3px',
-                      left: settings[item.key] ? '23px' : '3px',
-                      width: '20px', height: '20px', borderRadius: '50%',
-                      background: 'white', transition: 'left 0.3s',
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
-                    }} />
-                  </div>
-                </div>
-              ))}
-
-              {/* IP Whitelist */}
-              <div style={{ marginTop: '16px' }}>
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#85a2ad', textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.5px' }}>IP Whitelist</div>
-                {settings.ip_whitelist.map((ip, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '12px', color: '#34d399', flex: 1 }}>{ip}</span>
-                    <button className="btn-danger btn-sm" onClick={() => setSettings(s => ({ ...s, ip_whitelist: s.ip_whitelist.filter((_, j) => j !== i) }))}>✕</button>
-                  </div>
-                ))}
-                <button className="btn-glass btn-sm" style={{ marginTop: '4px' }}>＋ Add IP</button>
-              </div>
-            </div>
-          </div>
-
-          {/* Danger Zone */}
-          <div style={{ padding: '20px', background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '16px' }}>
-            <div style={{ fontSize: '14px', fontWeight: 800, color: '#ef4444', marginBottom: '10px' }}>⚠️ Danger Zone</div>
-            <p style={{ fontSize: '12px', color: '#85a2ad', marginBottom: '14px' }}>These actions are irreversible. Proceed with extreme caution.</p>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              <button className="btn-danger">🔒 Freeze All Disbursals</button>
-              <button className="btn-danger">⛔ Emergency System Halt</button>
-            </div>
-          </div>
-        </div>
-      </div>
+      {children}
     </div>
   );
 }
 
+export default function Settings() {
+  const { isSuper, user } = useAuth();
+  const [toast, setToast] = useToast();
+  const [s, setS] = useState({
+    price: 99, gst: 18, autoRedeemAcademic: true, autoCreditReferral: true,
+    otp: false, timeout: 30, n7: true, n8: true, n9: true, freeze: false,
+    ips: ['103.45.12.88', '103.45.12.89', '103.45.12.90'],
+  });
+  const [ip, setIp] = useState('');
+  const [confirmFreeze, setConfirmFreeze] = useState(false);
+  const ro = !isSuper;
+
+  useEffect(() => {
+    adminApi.getSettings()
+      .then(res => { if (res.settings) setS(res.settings); })
+      .catch(err => setToast(err.message || 'Failed to load settings'));
+  }, [user?.role]);
+
+  const set = (patch) => setS(prev => ({ ...prev, ...patch }));
+
+  const persist = async (nextState, message = 'System configuration saved to Neon DB') => {
+    try {
+      const res = await adminApi.saveSettings(nextState);
+      if (res.settings) setS(res.settings);
+      setToast(message);
+    } catch (err) { setToast(err.message); }
+  };
+
+  const addIp = () => {
+    const v = ip.trim();
+    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(v) || v.split('.').some(n => +n > 255)) return setToast('Enter a valid IPv4 address');
+    if (s.ips.includes(v)) return setToast('IP address is already whitelisted');
+    const next = { ...s, ips: [...s.ips, v] };
+    setS(next); setIp('');
+    persist(next, `${v} added to IP whitelist`);
+  };
+
+  const removeIp = (target) => {
+    const next = { ...s, ips: s.ips.filter(x => x !== target) };
+    setS(next);
+    persist(next, `${target} removed from IP whitelist`);
+  };
+
+  const sec = (title, Icon, children) => (
+    <div className="panel" style={{ marginBottom: 22 }}>
+      <div className="panel-head"><h2><Icon size={17} color="#34d399" /> {title}</h2></div>
+      <div className="panel-body" style={{ paddingTop: 6 }}>{children}</div>
+    </div>
+  );
+
+  return (
+    <div>
+      {toast}
+      <PageHeader title="System Configuration" subtitle="Live Neon DB ₹99 subscription billing, Refer & Earn coin rules, security & 7–9 PM nudge engine" icon={<SettingsIcon size={21} />}>
+        {isSuper ? (
+          <button className="btn-primary" onClick={() => persist(s)}><Save size={15} /> Save Configuration</button>
+        ) : (
+          <span className="locked-chip"><Lock size={12} /> Read-Only · Super Admin Edits</span>
+        )}
+      </PageHeader>
+
+      <div className="grid-2">
+        <div>
+          {sec('₹99 Monthly Subscription & GST', CreditCard, (
+            <div className="grid-2" style={{ marginTop: 12 }}>
+              <Field label="Monthly Auto-Deduct (₹)"><input className="form-input mono" type="number" disabled={ro} value={s.price} onChange={e => set({ price: e.target.value })} /></Field>
+              <Field label="GST Rate (%)"><input className="form-input mono" type="number" disabled={ro} value={s.gst} onChange={e => set({ gst: e.target.value })} /></Field>
+            </div>
+          ))}
+
+          {sec('Refer & Earn Coin Engine', Coins, (
+            <>
+              <Row title="Coin Valuation" desc="Fixed conversion parity"><span className="badge badge-emerald">1 Coin = ₹1</span></Row>
+              <Row title="Coin Validity" desc="Zero expiry across academic years"><span className="badge badge-emerald">No Expiry</span></Row>
+              <Row title="Auto-Redeem at Academic Year Start" desc="Automatically applies accumulated coins during academic start payout">
+                <Toggle on={s.autoRedeemAcademic} disabled={ro} onChange={v => set({ autoRedeemAcademic: v })} />
+              </Row>
+              <Row title="Auto-Credit Referral Bonus" desc="Credits 100 coins upon verified onboarding of referred parent">
+                <Toggle on={s.autoCreditReferral} disabled={ro} onChange={v => set({ autoCreditReferral: v })} />
+              </Row>
+            </>
+          ))}
+        </div>
+
+        <div>
+          {sec('Authentication & Network Security', ShieldCheck, (
+            <>
+              <Row title="2FA OTP on Admin Login (Phase 2)" desc="Currently disabled — direct Email + Password JWT sign-in is active">
+                <Toggle on={s.otp} disabled={ro} onChange={v => set({ otp: v })} />
+              </Row>
+              <Row title="Idle Session Auto-Logout">
+                <select className="form-input" style={{ width: 130 }} disabled={ro} value={s.timeout} onChange={e => set({ timeout: +e.target.value })}>
+                  {[15, 30, 60, 120].map(m => <option key={m} value={m}>{m} minutes</option>)}
+                </select>
+              </Row>
+              <div style={{ paddingTop: 16 }}>
+                <div className="form-label">Office IP Whitelist</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                  {(s.ips || []).map(i => (
+                    <span key={i} className="badge badge-info mono" style={{ gap: 7, padding: '5px 11px' }}>
+                      {i}
+                      {isSuper && (
+                        <button onClick={() => removeIp(i)} style={{ background: 'none', border: 0, color: 'inherit', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+                          <X size={12} />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+                {isSuper && (
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <input className="form-input mono" placeholder="e.g. 103.45.12.99" value={ip} onChange={e => setIp(e.target.value)} onKeyDown={e => e.key === 'Enter' && addIp()} />
+                    <button className="btn-glass" onClick={addIp}>Whitelist IP</button>
+                  </div>
+                )}
+              </div>
+            </>
+          ))}
+
+          {sec('7–9 PM Evening Savings Nudge Slots', BellRing, (
+            <>
+              <Row title="7:00 PM IST Nudge" desc="Daily vault top-up reminder"><Toggle on={s.n7} disabled={ro} onChange={v => set({ n7: v })} /></Row>
+              <Row title="8:00 PM IST Nudge" desc="School fee target milestone reminder"><Toggle on={s.n8} disabled={ro} onChange={v => set({ n8: v })} /></Row>
+              <Row title="9:00 PM IST Nudge" desc="Pending mandate / KYC action reminder"><Toggle on={s.n9} disabled={ro} onChange={v => set({ n9: v })} /></Row>
+            </>
+          ))}
+        </div>
+      </div>
+
+      <div className="panel" style={{ borderColor: 'rgba(244,63,94,0.38)', background: 'rgba(244,63,94,0.05)' }}>
+        <div className="panel-head"><h2 style={{ color: '#fb7185' }}><ShieldAlert size={17} /> Treasury Emergency Circuit Breaker</h2></div>
+        <div className="panel-body">
+          <Row title="Freeze All ICICI Escrow Outflows" desc={s.freeze ? 'ACTIVE FREEZE: All direct school settlements are blocked in backend.' : 'Immediately blocks all outgoing escrow settlements in backend until lifted.'}>
+            {isSuper ? (
+              <button
+                className={s.freeze ? 'btn-glass' : 'btn-danger'}
+                onClick={() => (s.freeze ? persist({ ...s, freeze: false }, 'Escrow settlements resumed') : setConfirmFreeze(true))}
+              >
+                {s.freeze ? 'Lift Escrow Freeze' : 'Engage Escrow Freeze'}
+              </button>
+            ) : (
+              <span className="locked-chip"><Lock size={12} /> Super Admin Only</span>
+            )}
+          </Row>
+        </div>
+      </div>
+
+      {confirmFreeze && (
+        <Modal
+          title="Engage ICICI Escrow Freeze?"
+          onClose={() => setConfirmFreeze(false)}
+          width={440}
+          footer={
+            <>
+              <button className="btn-glass" onClick={() => setConfirmFreeze(false)}>Cancel</button>
+              <button className="btn-danger" onClick={() => { setConfirmFreeze(false); persist({ ...s, freeze: true }, 'Emergency escrow freeze engaged in database'); }}>
+                Confirm Freeze
+              </button>
+            </>
+          }
+        >
+          <p style={{ color: 'var(--muted)', fontSize: 13.5, lineHeight: 1.6 }}>
+            All outgoing school settlements (`POST /disbursals/:id/release`) will be blocked by the backend API and written to the immutable audit trail.
+          </p>
+        </Modal>
+      )}
+    </div>
+  );
+}

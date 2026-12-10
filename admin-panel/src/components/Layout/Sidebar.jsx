@@ -1,114 +1,150 @@
-import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  LayoutDashboard, Building2, Users, ClipboardCheck, Landmark,
+  FileWarning, CreditCard, Headphones, FileSpreadsheet, ShieldCheck,
+  UserCog, Settings, Lock, LogOut, Crown, Shield, X,
+} from 'lucide-react';
 
 const NAV = [
   {
-    group: 'OPERATIONS',
+    group: 'COMMAND',
     items: [
-      { path: '/overview', icon: '⌂', label: 'Operations Overview' },
-      { path: '/schools', icon: '🏫', label: 'Partner Schools' },
-      { path: '/parents', icon: '👨‍👩‍👧', label: 'Parents & Vaults' },
-      { path: '/escrow', icon: '🏦', label: 'Escrow Monitor' },
-      { path: '/reconciliation', icon: '⚖️', label: '3-Way Reconciliation' },
+      { path: '/overview', Icon: LayoutDashboard, label: 'Dashboard Overview' },
     ],
   },
   {
-    group: 'DISBURSEMENT',
+    group: 'DIRECTORY & ONBOARDING',
     items: [
-      { path: '/payouts', icon: '💸', label: 'Payout Batches' },
-      { path: '/documents', icon: '📄', label: 'School Documents' },
-      { path: '/exceptions', icon: '⚠️', label: 'Exception Requests' },
+      { path: '/schools', Icon: Building2, label: 'All Schools' },
+      { path: '/parents', Icon: Users, label: 'All Parents' },
+      { path: '/verification', Icon: ClipboardCheck, label: 'Verification Queue', countKey: 'pendingVerifications' },
     ],
   },
   {
-    group: 'COMPLIANCE',
+    group: 'ESCROW & TREASURY',
     items: [
-      { path: '/finance', icon: '📊', label: 'Finance & GST' },
-      { path: '/audit', icon: '🔏', label: 'Audit Logs' },
+      { path: '/escrow', Icon: Landmark, label: 'Escrow & Fee Payment' },
+      { path: '/discontinue', Icon: FileWarning, label: 'Discontinue Cases', countKey: 'pendingDiscontinue' },
+      { path: '/subscription', Icon: CreditCard, label: 'Subscription & Finance', superOnly: true },
     ],
   },
   {
-    group: 'ADMIN',
+    group: 'SUPPORT & COMPLIANCE',
     items: [
-      { path: '/team', icon: '👥', label: 'Team & Roles' },
-      { path: '/settings', icon: '⚙️', label: 'System Settings' },
+      { path: '/support', Icon: Headphones, label: 'Support & Nudge Logs', countKey: 'openTickets' },
+      { path: '/reports', Icon: FileSpreadsheet, label: 'Reports & Exports', superOnly: true },
+      { path: '/audit', Icon: ShieldCheck, label: 'Audit Trail' },
+    ],
+  },
+  {
+    group: 'GOVERNANCE',
+    items: [
+      { path: '/team', Icon: UserCog, label: 'Team & RBAC' },
+      { path: '/settings', Icon: Settings, label: 'System Settings' },
     ],
   },
 ];
 
-export default function Sidebar({ user, onLogout }) {
+export default function Sidebar({ user, onLogout, queues = {}, mobileOpen = false, onClose }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const isSuper = user?.role === 'SUPER_ADMIN';
+
+  const go = (path) => {
+    navigate(path);
+    onClose?.();
+  };
 
   return (
-    <aside style={{
-      width: '260px',
-      minWidth: '260px',
-      background: '#04080b',
-      borderRight: '1px solid rgba(16,185,129,0.18)',
-      padding: '24px 14px',
-      display: 'flex',
-      flexDirection: 'column',
-      height: '100vh',
-      overflowY: 'auto',
-      position: 'sticky',
-      top: 0,
-    }}>
-      {/* Brand */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: '12px',
-        padding: '0 8px 22px', borderBottom: '1px solid rgba(16,185,129,0.18)',
-        marginBottom: '8px',
-      }}>
-        <div style={{
-          width: '42px', height: '42px', borderRadius: '12px', flexShrink: 0,
-          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-          display: 'grid', placeItems: 'center', color: 'white',
-          fontWeight: 900, fontSize: '22px',
-          boxShadow: '0 0 20px rgba(16,185,129,0.4)',
-        }}>✦</div>
-        <div>
-          <div style={{ fontSize: '20px', fontWeight: 900, color: '#fff', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
-            FeeVault
+    <>
+      <div className={`sidebar-backdrop ${mobileOpen ? 'open' : ''}`} onClick={onClose} />
+      <aside className={`app-sidebar ${mobileOpen ? 'open' : ''}`}>
+        {/* Official Brandmark */}
+        <div
+          style={{
+            display: 'flex', alignItems: 'center', gap: 11,
+            padding: '4px 6px 18px',
+            borderBottom: '1px solid rgba(255,255,255,0.06)',
+            marginBottom: 6,
+          }}
+        >
+          <div onClick={() => go('/overview')} style={{ display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer', flex: 1, minWidth: 0 }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: 11, flexShrink: 0,
+              display: 'grid', placeItems: 'center',
+              overflow: 'hidden',
+              filter: 'drop-shadow(0 6px 16px rgba(16,185,129,0.3))',
+            }}>
+              <img src="/feevault.png" alt="FeeVault" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            </div>
+            <div>
+              <div style={{ fontSize: 21, fontWeight: 900, letterSpacing: -0.7, lineHeight: 1.05 }}>
+                <span style={{ color: '#e2f1ff' }}>Fee</span>
+                <span style={{ color: '#34d399' }}>vault</span>
+              </div>
+              <div style={{ fontSize: 9.5, fontWeight: 800, color: '#6c8a96', letterSpacing: 1.6, marginTop: 3 }}>
+                ESCROW ADMIN CONSOLE
+              </div>
+            </div>
           </div>
-          <div style={{ fontSize: '10px', fontWeight: 800, color: '#34d399', letterSpacing: '1.5px' }}>
-            ADMIN CENTRE
-          </div>
+          <button type="button" className="sidebar-close-btn" onClick={onClose} aria-label="Close navigation">
+            <X size={16} />
+          </button>
         </div>
-      </div>
 
-      {/* Nav */}
+      {/* Navigation */}
       <nav style={{ flex: 1 }}>
         {NAV.map(section => (
-          <div key={section.group} style={{ marginTop: '20px' }}>
+          <div key={section.group} style={{ marginTop: 18 }}>
             <div style={{
-              fontSize: '10px', fontWeight: 800, color: '#435b64',
-              letterSpacing: '1.5px', padding: '4px 10px 8px',
-            }}>{section.group}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              fontSize: 9.5, fontWeight: 800, color: '#4c6672',
+              letterSpacing: 1.5, padding: '2px 12px 7px',
+            }}>
+              {section.group}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {section.items.map(item => {
+                const locked = item.superOnly && !isSuper;
                 const active = location.pathname === item.path;
+                const Icon = item.Icon;
+                const liveCount = item.countKey ? Number(queues[item.countKey] || 0) : 0;
                 return (
                   <button
                     key={item.path}
-                    onClick={() => navigate(item.path)}
+                    onClick={() => go(item.path)}
                     style={{
-                      display: 'flex', alignItems: 'center', gap: '10px',
-                      padding: '10px 14px', borderRadius: '8px', width: '100%',
-                      textAlign: 'left', border: 'none', cursor: 'pointer',
-                      fontFamily: 'Plus Jakarta Sans, sans-serif',
-                      fontSize: '13px', fontWeight: active ? 700 : 600,
-                      color: active ? '#34d399' : '#85a2ad',
-                      background: active ? 'rgba(14,28,36,0.9)' : 'transparent',
-                      borderLeft: active ? '2px solid rgba(52,211,153,0.5)' : '2px solid transparent',
-                      boxShadow: active ? '0 4px 16px rgba(0,0,0,0.35)' : 'none',
-                      transition: 'all 0.15s',
+                      display: 'flex', alignItems: 'center', gap: 11,
+                      padding: '9.5px 13px', borderRadius: 10, width: '100%',
+                      textAlign: 'left', cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 13, fontWeight: active ? 800 : 600,
+                      color: active ? '#ffffff' : locked ? '#607985' : '#94aeb9',
+                      background: active
+                        ? 'linear-gradient(90deg, rgba(16,185,129,0.2) 0%, rgba(16,185,129,0.05) 100%)'
+                        : 'transparent',
+                      border: active
+                        ? '1px solid rgba(52,211,153,0.35)'
+                        : '1px solid transparent',
+                      boxShadow: active ? '0 8px 20px -8px rgba(16,185,129,0.4)' : 'none',
+                      transition: 'all 0.16s ease',
                     }}
-                    onMouseEnter={e => { if (!active) { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(14,28,36,0.6)'; }}}
-                    onMouseLeave={e => { if (!active) { e.currentTarget.style.color = '#85a2ad'; e.currentTarget.style.background = 'transparent'; }}}
                   >
-                    <span style={{ fontSize: '15px', lineHeight: 1 }}>{item.icon}</span>
-                    {item.label}
+                    <Icon size={17} color={active ? '#34d399' : locked ? '#526b77' : '#7c99a6'} strokeWidth={2.1} />
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {item.label}
+                    </span>
+                    {locked ? (
+                      <Lock size={13} color="#f59e0b" />
+                    ) : liveCount > 0 ? (
+                      <span className="mono" style={{
+                        fontSize: 10, fontWeight: 800, padding: '1px 7px', borderRadius: 99,
+                        background: active ? '#10b981' : 'rgba(16,185,129,0.14)',
+                        color: active ? '#03120d' : '#34d399',
+                        border: '1px solid rgba(52,211,153,0.3)',
+                      }}>
+                        {liveCount}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -117,47 +153,52 @@ export default function Sidebar({ user, onLogout }) {
         ))}
       </nav>
 
-      {/* User footer */}
-      <div style={{
-        marginTop: '20px', paddingTop: '16px', borderTop: '1px solid rgba(16,185,129,0.12)',
-      }}>
+      {/* Active Operator Card */}
+      <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
         <div style={{
-          display: 'flex', alignItems: 'center', gap: '10px',
-          padding: '10px 12px', borderRadius: '10px',
-          background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.1)',
-          marginBottom: '10px',
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '11px 12px', borderRadius: 12,
+          background: isSuper ? 'rgba(16,185,129,0.08)' : 'rgba(56,189,248,0.08)',
+          border: `1px solid ${isSuper ? 'rgba(52,211,153,0.25)' : 'rgba(56,189,248,0.25)'}`,
+          marginBottom: 10,
         }}>
           <div style={{
-            width: '34px', height: '34px', borderRadius: '10px', flexShrink: 0,
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-            display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '14px',
+            width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+            background: isSuper
+              ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+              : 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
+            display: 'grid', placeItems: 'center', color: '#fff',
           }}>
-            {user?.name?.[0] || 'A'}
+            {isSuper ? <Crown size={17} /> : <Shield size={17} />}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: '#f0fdf4', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: '#f1faf6', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {user?.name || 'Admin'}
             </div>
-            <div style={{ fontSize: '10px', color: '#34d399', fontWeight: 800, letterSpacing: '0.5px' }}>
-              SUPER ADMIN
+            <div style={{
+              fontSize: 10, fontWeight: 800, letterSpacing: 0.6,
+              color: isSuper ? '#34d399' : '#38bdf8',
+            }}>
+              {isSuper ? 'SUPER ADMIN · FULL' : 'ADMIN TEAM · MASKED'}
             </div>
           </div>
         </div>
         <button
           onClick={onLogout}
           style={{
-            width: '100%', padding: '9px', border: '1px solid rgba(239,68,68,0.2)',
-            borderRadius: '8px', background: 'rgba(239,68,68,0.06)',
-            color: '#ef4444', cursor: 'pointer', fontFamily: 'Plus Jakarta Sans, sans-serif',
-            fontSize: '12px', fontWeight: 700, transition: 'background 0.2s',
+            width: '100%', padding: '9px 12px',
+            border: '1px solid rgba(244,63,94,0.24)',
+            borderRadius: 10, background: 'rgba(244,63,94,0.08)',
+            color: '#fb7185', cursor: 'pointer', fontFamily: 'inherit',
+            fontSize: 12, fontWeight: 700,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+            transition: 'all 0.16s ease',
           }}
-          onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.15)'}
-          onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.06)'}
         >
-          ⎋ Sign Out
+          <LogOut size={14} /> Sign Out Securely
         </button>
       </div>
     </aside>
+    </>
   );
 }
-
